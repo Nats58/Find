@@ -12,7 +12,7 @@
         }
 
         body {
-            font-family: 'Segoe UI', system-ui, sans-serif;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
             background-color: var(--bg-color);
             background-image: radial-gradient(circle at 50% -20%, #1e264a, var(--bg-color));
             color: #f0f0f0; margin: 0; padding: 10px;
@@ -21,17 +21,17 @@
 
         /* NAVIGATION */
         .nav-menu {
-            display: flex; gap: 10px; margin-bottom: 20px; width: 100%; max-width: 650px;
+            display: flex; gap: 8px; margin-bottom: 20px; width: 100%; max-width: 650px;
             overflow-x: auto; padding: 5px; scrollbar-width: none;
         }
         .nav-item {
             padding: 12px 20px; border-radius: 50px; background: rgba(255,255,255,0.05);
             border: 1px solid rgba(255,255,255,0.1); cursor: pointer; white-space: nowrap;
-            transition: 0.3s; font-weight: bold; font-size: 0.9rem;
+            transition: 0.3s; font-weight: bold; font-size: 0.85rem; color: #ccc;
         }
-        .nav-item.active { background: var(--gemini-gradient); border-color: transparent; }
+        .nav-item.active { background: var(--gemini-gradient); border-color: transparent; color: white; }
 
-        /* CONTENEUR */
+        /* CONTENEUR PRINCIPAL */
         .app-container {
             max-width: 650px; width: 100%; background: var(--card-bg);
             padding: 25px; border-radius: 24px; border: 1px solid rgba(255, 255, 255, 0.1);
@@ -43,11 +43,11 @@
 
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 
-        h1 { text-align: center; background: var(--gemini-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-size: 2rem; margin-bottom: 20px; }
+        h1 { text-align: center; background: var(--gemini-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; font-size: 1.8rem; margin-bottom: 20px; font-weight: 800; }
         label { display: block; font-size: 0.7rem; color: #888; text-transform: uppercase; margin: 12px 0 5px 0; letter-spacing: 0.5px; }
         
         input, select, textarea {
-            width: 100%; padding: 12px; border-radius: 12px; border: 1px solid #3c4043;
+            width: 100%; padding: 14px; border-radius: 12px; border: 1px solid #3c4043;
             background: #161718; color: white; font-size: 1rem; box-sizing: border-box; outline: none;
         }
 
@@ -55,23 +55,30 @@
         @media (max-width: 450px) { .config-grid { grid-template-columns: 1fr; } }
         
         .btn-action {
-            width: 100%; padding: 16px; border: none; border-radius: 50px;
+            width: 100%; padding: 18px; border: none; border-radius: 50px;
             background: var(--gemini-gradient); color: white; font-weight: bold;
             font-size: 1.1rem; cursor: pointer; transition: 0.3s; margin-top: 20px;
+            box-shadow: 0 4px 15px rgba(66, 133, 244, 0.2);
         }
 
-        .btn-gps {
-            width: 50px; border-radius: 12px; border: 1px solid #3c4043;
-            background: #161718; color: white; cursor: pointer; font-size: 1.2rem;
-        }
+        .btn-action:disabled { opacity: 0.5; filter: grayscale(1); }
 
         .result-card {
-            background: rgba(255,255,255,0.03); border-radius: 18px; padding: 18px;
+            background: rgba(255,255,255,0.03); border-radius: 18px; padding: 20px;
             border: 1px solid rgba(255, 255, 255, 0.08); margin-top: 15px; border-left: 5px solid #4285f4;
         }
 
-        .loader { text-align: center; display: none; margin: 20px; color: #9b72cb; font-weight: bold; }
+        .loader { text-align: center; display: none; margin: 25px; color: #9b72cb; font-weight: bold; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+
         .rating { color: #fbbc04; font-weight: bold; }
+        .open-badge { background: #1e8e3e; color: white; font-size: 0.65rem; padding: 3px 8px; border-radius: 4px; font-weight: bold; }
+        
+        .map-link {
+            display: block; text-align: center; background: #4285f4; color: white;
+            text-decoration: none; padding: 12px; border-radius: 10px; margin-top: 15px;
+            font-weight: bold; font-size: 0.85rem;
+        }
     </style>
 </head>
 <body>
@@ -79,10 +86,11 @@
     <div class="nav-menu">
         <div class="nav-item active" onclick="showScreen('cine')">🎬 Films</div>
         <div class="nav-item" onclick="showScreen('resto')">🍴 Restaurants</div>
+        <div class="nav-item" onclick="showScreen('cook')">👨‍🍳 Chef</div>
     </div>
 
     <div style="width: 100%; max-width: 650px; margin-bottom: 10px;">
-        <input type="password" id="geminiKey" placeholder="Clé API Gemini (AI Studio)" style="font-size: 0.8rem;">
+        <input type="password" id="geminiKey" placeholder="Clé API Gemini..." style="padding: 10px; font-size: 0.8rem; border-radius: 8px;">
     </div>
 
     <div class="app-container">
@@ -96,28 +104,22 @@
                     <option>Comédie</option><option>Thriller</option><option>Animation</option>
                 </select>
             </div>
-            <label>Ton envie</label>
-            <textarea id="cinePrompt" placeholder="Ex: Une histoire de voyage dans le temps..."></textarea>
-            <button class="btn-action" onclick="callGemini('cine')">Trouver mes 5 films</button>
-            <div id="cineLoader" class="loader">Analyse Gemini 3 Flash...</div>
+            <label>Ton envie du moment</label>
+            <textarea id="cinePrompt" placeholder="Ex: Un mystère avec un twist final..."></textarea>
+            <button class="btn-action" id="btn-cine" onclick="callGemini('cine')">Trouver 5 pépites</button>
+            <div id="cineLoader" class="loader">Analyse du catalogue...</div>
             <div id="cineResults"></div>
         </div>
 
         <div id="resto" class="screen">
             <h1>Restaurants</h1>
-            
             <div class="config-grid">
                 <div>
-                    <label>Type de Cuisine</label>
+                    <label>Cuisine</label>
                     <select id="restoNat">
                         <option value="Indifférent">Indifférent</option>
-                        <option value="Française">Française</option>
-                        <option value="Italienne">Italienne</option>
-                        <option value="Grecque">Grecque</option>
-                        <option value="Japonaise">Japonaise</option>
-                        <option value="Indienne">Indienne</option>
-                        <option value="Mexicaine">Mexicaine</option>
-                        <option value="Libanaise">Libanaise</option>
+                        <option>Française</option><option>Italienne</option>
+                        <option>Grecque</option><option>Japonaise</option><option>Mexicaine</option>
                     </select>
                 </div>
                 <div>
@@ -129,35 +131,40 @@
                     </select>
                 </div>
             </div>
-
             <div class="config-grid">
                 <div>
                     <label>Localisation</label>
                     <div style="display:flex; gap:5px;">
-                        <input type="text" id="restoLoc" placeholder="Ville ou adresse...">
-                        <button class="btn-gps" onclick="getLocation()" title="Ma position">📍</button>
+                        <input type="text" id="restoLoc" placeholder="Ville ou GPS...">
+                        <button onclick="getLocation()" style="background:#161718; border:1px solid #3c4043; border-radius:12px; color:white; padding:0 12px; cursor:pointer;">📍</button>
                     </div>
                 </div>
                 <div>
                     <label>Régime</label>
                     <select id="restoFilter">
-                        <option value="Indifférent">Indifférent</option>
-                        <option value="Végétarien">Végétarien</option>
-                        <option value="Healthy">Healthy</option>
-                        <option value="Vegan">Vegan</option>
-                        <option value="Sans gluten">Sans gluten</option>
+                        <option>Indifférent</option><option>Végétarien</option><option>Healthy</option><option>Vegan</option>
                     </select>
                 </div>
             </div>
-
-            <label>Précisions (Ambiance, plat...)</label>
-            <input type="text" id="restoPrompt" placeholder="Ex: Une terrasse, des produits frais...">
-
-            <button class="btn-action" onclick="callGemini('resto')">Chercher des tables</button>
-            <div id="restoLoader" class="loader">Recherche GPS & Avis Google...</div>
+            <label>Précisions / Envie</label>
+            <textarea id="restoPrompt" placeholder="Ex: Avec une terrasse, calme, spécialité de pâtes..."></textarea>
+            <button class="btn-action" id="btn-resto" onclick="callGemini('resto')">Chercher (Ouverts Uniquement)</button>
+            <div id="restoLoader" class="loader">Vérification de l'ouverture...</div>
             <div id="restoResults"></div>
         </div>
 
+        <div id="cook" class="screen">
+            <h1>COOK-IA</h1>
+            <label>Ingrédients dans mon frigo</label>
+            <textarea id="cookIng" placeholder="Ex: Œufs, lardons, fromage..."></textarea>
+            <div class="config-grid">
+                <div><label>Style</label><select id="cookStyle"><option>Équilibré</option><option>Réconfortant</option><option>Healthy</option></select></div>
+                <div><label>Temps max</label><select id="cookTime"><option value="15min">15 min</option><option value="30min">30 min</option></select></div>
+            </div>
+            <button class="btn-action" id="btn-cook" onclick="callGemini('cook')">Proposer 3 recettes</button>
+            <div id="cookLoader" class="loader">Préparation du menu...</div>
+            <div id="cookResults"></div>
+        </div>
     </div>
 
 <script>
@@ -170,12 +177,10 @@
 
     function getLocation() {
         const input = document.getElementById('restoLoc');
-        input.placeholder = "Détection...";
         if (navigator.geolocation) {
             navigator.geolocation.getCurrentPosition((p) => {
                 input.value = `Position: ${p.coords.latitude}, ${p.coords.longitude}`;
-                input.style.borderColor = "#4285f4";
-            }, () => { alert("Localisation refusée."); input.placeholder = "Ville..."; });
+            });
         }
     }
 
@@ -185,21 +190,23 @@
 
         const loader = document.getElementById(type + 'Loader');
         const resultDiv = document.getElementById(type + 'Results');
+        const btn = document.getElementById('btn-' + type);
+        
         loader.style.display = "block";
         resultDiv.innerHTML = "";
+        btn.disabled = true;
 
         let prompt = "";
         if(type === 'cine') {
-            const f = document.getElementById('cineFormat').value, g = document.getElementById('cineGenre').value, p = document.getElementById('cinePrompt').value;
-            prompt = `Propose 5 ${f}s de genre ${g} pour : "${p}". Réponds en JSON: [{"titre": "...", "resume": "..."}]`;
+            prompt = `Propose 5 ${document.getElementById('cineFormat').value}s de genre ${document.getElementById('cineGenre').value} pour : "${document.getElementById('cinePrompt').value}". JSON: [{"titre": "...", "resume": "..."}]`;
+        } else if(type === 'resto') {
+            prompt = `Trouve 5 restos ${document.getElementById('restoNat').value} à ${document.getElementById('restoLoc').value}. Budget: ${document.getElementById('restoPrice').value}, Régime: ${document.getElementById('restoFilter').value}. Envie: ${document.getElementById('restoPrompt').value}. UNIQUEMENT LIEUX OUVERTS MAINTENANT. JSON: [{"nom": "...", "note": "...", "avis": "...", "adresse": "...", "maps_url": "URL DIRECTE MAPS"}]`;
         } else {
-            const nat = document.getElementById('restoNat').value, price = document.getElementById('restoPrice').value, loc = document.getElementById('restoLoc').value, filter = document.getElementById('restoFilter').value, extra = document.getElementById('restoPrompt').value;
-            prompt = `En tant qu'expert, trouve 5 restaurants (Cuisine: ${nat}) à ${loc}. Budget: ${price}, Option régime: ${filter}, détails: ${extra}. Uniquement des restaurants avec d'excellents avis (4.0+). Réponds en JSON: [{"nom": "...", "note": "...", "avis": "...", "adresse": "..."}]`;
+            prompt = `Chef, propose 3 recettes avec : ${document.getElementById('cookIng').value}. Style: ${document.getElementById('cookStyle').value}, Temps: ${document.getElementById('cookTime').value}. JSON: [{"plat": "...", "ingredients_supp": "...", "etapes": "..."}]`;
         }
 
         try {
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${key}`;
-            const response = await fetch(url, {
+            const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${key}`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
@@ -213,18 +220,20 @@
                 const card = document.createElement('div');
                 card.className = 'result-card';
                 if(type === 'cine') {
-                    card.innerHTML = `<b>${item.titre}</b><p style="font-size:0.9rem; color:#ccc">${item.resume}</p>
-                    <a href="https://www.youtube.com/results?search_query=bande+annonce+${encodeURIComponent(item.titre)}" target="_blank" style="color:#ff4444; font-weight:bold; text-decoration:none;">▶ Bande-annonce</a>`;
+                    card.innerHTML = `<b>${item.titre}</b><p>${item.resume}</p>
+                    <a href="https://www.youtube.com/results?search_query=bande+annonce+${encodeURIComponent(item.titre)}" target="_blank" style="color:#ff4444; font-weight:bold; text-decoration:none;">▶ BANDE-ANNONCE</a>`;
+                } else if(type === 'resto') {
+                    card.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center;"><b>${item.nom}</b><div><span class="rating">⭐ ${item.note}</span> <span class="open-badge">OUVERT</span></div></div>
+                    <p style="font-size:0.8rem; color:#888;">📍 ${item.adresse}</p>
+                    <p style="font-size:0.9rem; color:#ccc;">${item.avis}</p>
+                    <a href="${item.maps_url}" target="_blank" class="map-link">➔ VOIR SUR MAPS</a>`;
                 } else {
-                    card.innerHTML = `<div style="display:flex; justify-content:space-between;"><b>${item.nom}</b><span class="rating">⭐ ${item.note}</span></div>
-                    <p style="font-size:0.8rem; color:#888; margin:4px 0;">📍 ${item.adresse}</p>
-                    <p style="font-size:0.9rem; color:#ccc">${item.avis}</p>
-                    <a href="https://www.google.com/maps/search/${encodeURIComponent(item.nom + ' ' + item.adresse)}" target="_blank" style="color:#4285f4; font-weight:bold; text-decoration:none; font-size:0.8rem;">📍 VOIR SUR MAPS</a>`;
+                    card.innerHTML = `<b>${item.plat}</b><p style="font-size:0.8rem; color:#888;">🛒 Manquants : ${item.ingredients_supp}</p><p>${item.etapes}</p>`;
                 }
                 resultDiv.appendChild(card);
             });
-            window.scrollTo({ top: resultDiv.offsetTop, behavior: 'smooth' });
-        } catch (e) { alert("Vérifiez votre clé API."); } finally { loader.style.display = "none"; }
+            window.scrollTo({ top: resultDiv.offsetTop - 50, behavior: 'smooth' });
+        } catch (e) { alert("Vérifiez votre clé."); } finally { loader.style.display = "none"; btn.disabled = false; }
     }
 </script>
 </body>
